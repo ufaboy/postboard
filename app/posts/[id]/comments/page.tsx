@@ -1,0 +1,64 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { CommentsSkeleton } from "@/components/article-skeleton";
+import { CommentsSection } from "@/components/comments-section";
+import { JsonLd } from "@/components/json-ld";
+import { getComments } from "@/lib/api";
+import type { Comment, Post } from "@/lib/schemas";
+import { findPost, postStaticParams, requirePost } from "@/lib/post-page";
+import { routes } from "@/lib/routes";
+import { baseOpenGraph } from "@/lib/site";
+import { postBreadcrumbs } from "@/lib/structured-data";
+import { capitalize, countLabel, toSnippet } from "@/lib/text";
+
+export const generateStaticParams = postStaticParams;
+
+export async function generateMetadata({ params }: PageProps<"/posts/[id]/comments">): Promise<Metadata> {
+  const post = await findPost(params);
+  if (!post) return { title: "Post not found" };
+  const comments = await getComments(post.id).catch((): Comment[] => []);
+  const title = `Comments on ${capitalize(post.title)}`;
+  const description = commentsDescription(post, comments);
+  return {
+    title,
+    description,
+    alternates: { canonical: routes.comments(post.id) },
+    openGraph: { ...baseOpenGraph, type: "article", title, description, url: routes.comments(post.id) },
+  };
+}
+
+function commentsDescription(post: Post, comments: Comment[]): string {
+  const [first] = comments;
+  if (!first) return `Discussion of “${capitalize(post.title)}”.`;
+  return toSnippet(`${countLabel(comments.length, "comment")} on post #${post.id}. ${capitalize(first.body)}`, 155);
+}
+
+export default function CommentsPage({ params }: PageProps<"/posts/[id]/comments">) {
+  return (
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-2">
+      <p className="font-mono text-xs tracking-widest text-muted-foreground uppercase">Discussion</p>
+      <Suspense fallback={<CommentsSkeleton />}>
+        <CommentsContent params={params} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function CommentsContent({ params }: Pick<PageProps<"/posts/[id]/comments">, "params">) {
+  const post = await requirePost(params);
+  const comments = await getComments(post.id);
+
+  return (
+    <div className="flex flex-col gap-8">
+      <JsonLd data={postBreadcrumbs(post, "comments")} />
+      <h1 className="text-3xl font-semibold tracking-tight text-balance">
+        <span className="sr-only">Comments on </span>
+        <Link href={routes.post(post.id)} className="underline-offset-4 hover:underline">
+          {capitalize(post.title)}
+        </Link>
+      </h1>
+      <CommentsSection postId={post.id} initialComments={comments} />
+    </div>
+  );
+}

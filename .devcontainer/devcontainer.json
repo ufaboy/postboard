@@ -1,0 +1,38 @@
+{
+  "name": "Postboard",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:24-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {}
+  },
+  "mounts": [
+    "source=postboard-${devcontainerId}-node-modules,target=${containerWorkspaceFolder}/node_modules,type=volume",
+    "source=postboard-${devcontainerId}-next,target=${containerWorkspaceFolder}/.next,type=volume",
+    "source=postboard-${devcontainerId}-playwright,target=/home/node/.cache/ms-playwright,type=volume"
+  ],
+  "containerEnv": {
+    "NEXT_TELEMETRY_DISABLED": "1",
+    "WATCHPACK_POLLING": "true"
+  },
+  "postCreateCommand": "sudo chown node:node node_modules .next /home/node/.cache/ms-playwright && npm ci && npx playwright install --with-deps chromium",
+  "postStartCommand": "git config --global --add safe.directory ${containerWorkspaceFolder}",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": { "label": "Next.js", "onAutoForward": "openBrowser" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "bradlc.vscode-tailwindcss",
+        "ms-playwright.playwright",
+        "vitest.explorer",
+        "ms-azuretools.vscode-containers"
+      ],
+      "settings": {
+        "typescript.tsdk": "node_modules/typescript/lib",
+        "editor.codeActionsOnSave": { "source.fixAll.eslint": "explicit" }
+      }
+    }
+  },
+  "remoteUser": "node"
+}

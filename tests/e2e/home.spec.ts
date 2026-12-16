@@ -1,0 +1,43 @@
+import { expect, test } from "@playwright/test";
+
+test.describe("home feed", () => {
+  test("shows 12 posts and loads 12 more on Show More", async ({ page }) => {
+    await page.goto("/");
+    const cards = page.getByTestId("post-card");
+    await expect(cards).toHaveCount(12);
+    await expect(cards.first().getByTestId("post-meta")).toHaveText(/User 1\s*5 comments/);
+
+    await page.getByRole("link", { name: "Show More" }).click();
+    await expect(cards).toHaveCount(24);
+    await expect(page).toHaveURL("/?page=2");
+
+    await page.reload();
+    await expect(cards).toHaveCount(24);
+  });
+
+  test("reaches the end after 100 posts", async ({ page }) => {
+    await page.goto("/?page=9");
+    await expect(page.getByTestId("post-card")).toHaveCount(100);
+    await expect(page.getByText("You have reached the end.")).toBeVisible();
+  });
+});
+
+test.describe("shareable feed URL", () => {
+  test("Show More is a real link to the next page", async ({ page }) => {
+    await page.goto("/?page=2");
+    await expect(page.getByTestId("post-card")).toHaveCount(24);
+    await expect(page.getByRole("link", { name: "Show More" })).toHaveAttribute("href", "/?page=3");
+  });
+
+  test("ignores an invalid page parameter", async ({ page }) => {
+    await page.goto("/?page=abc");
+    await expect(page.getByTestId("post-card")).toHaveCount(12);
+  });
+});
+
+test("credits the author in the footer", async ({ page }) => {
+  await page.goto("/");
+  const author = page.getByTestId("footer-author");
+  await expect(author.getByRole("link", { name: "Azat Kashapov" })).toHaveAttribute("href", "https://ufaboy.github.io/");
+  await expect(author.getByRole("link")).toHaveCount(1);
+});
