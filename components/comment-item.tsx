@@ -35,16 +35,17 @@ export function CommentItem({ name, email, body, variant = "remote", action, anc
       data-variant={variant}
       ref={variant === "pending" ? (node) => node?.scrollIntoView({ block: "nearest", behavior: "smooth" }) : undefined}
       className={cn(
-        "group/comment flex scroll-mt-20 gap-4 rounded-xl border p-4 transition-[opacity,box-shadow,background-color] duration-500",
-        "target:bg-muted/50 target:ring-2 target:ring-ring",
-        variant === "local" && "animate-in border-foreground/20 bg-muted/40 duration-300 fade-in",
-        variant === "pending" && "border-dashed opacity-60",
+        "group/comment relative -mx-3 flex scroll-mt-20 gap-4 rounded-md px-3 py-6 transition-[opacity,box-shadow,background-color] duration-500 sm:-mx-4 sm:px-4",
+        "not-first:before:absolute not-first:before:inset-x-3 not-first:before:top-0 not-first:before:h-px not-first:before:bg-border sm:not-first:before:inset-x-4",
+        "target:bg-brand/8 target:ring-1 target:ring-brand/40",
+        variant === "local" && "animate-in bg-muted/60 shadow-[inset_3px_0_0_var(--brand)] duration-300 fade-in",
+        variant === "pending" && "opacity-60",
       )}
     >
       <span
         aria-hidden
-        className="grid size-9 shrink-0 place-items-center rounded-full font-mono text-xs font-semibold text-white"
-        style={{ backgroundColor: `oklch(0.62 0.12 ${hue(email)})` }}
+        className="grid size-9 shrink-0 place-items-center rounded-full font-serif text-sm font-semibold text-white"
+        style={{ backgroundColor: `oklch(0.58 0.08 ${hue(email)})` }}
       >
         {initials(email) || "?"}
       </span>
@@ -67,9 +68,9 @@ export function CommentItem({ name, email, body, variant = "remote", action, anc
           {action && <div className="ml-auto">{action}</div>}
         </div>
         {title && (
-          <h3 className="font-semibold leading-snug wrap-anywhere">
+          <h3 className="font-serif text-lg leading-snug font-semibold wrap-anywhere">
             {anchorId ? (
-              <a href={`#${anchorId}`} className="underline-offset-4 hover:underline">
+              <a href={`#${anchorId}`} className="decoration-brand/60 underline-offset-4 hover:underline">
                 {title}
               </a>
             ) : (
@@ -77,7 +78,10 @@ export function CommentItem({ name, email, body, variant = "remote", action, anc
             )}
           </h3>
         )}
-        <p className="leading-relaxed whitespace-pre-line text-pretty wrap-anywhere text-foreground/90" data-testid="comment-body">{capitalize(body)}</p>
+        <p
+          className="font-serif text-[1.05rem] leading-relaxed whitespace-pre-line text-pretty wrap-anywhere text-foreground/90"
+          data-testid="comment-body"
+        >{capitalize(body)}</p>
       </div>
     </li>
   );
@@ -101,8 +105,10 @@ function Author({ email }: { email: string }) {
   );
 }
 
+const WARM_HUES = [20, 40, 60, 85, 140, 175, 210, 330];
+
 function hue(seed: string): number {
   let hash = 0;
-  for (const char of seed.toLowerCase()) hash = (hash * 31 + char.charCodeAt(0)) % 360;
-  return hash;
+  for (const char of seed.toLowerCase()) hash = (hash * 31 + char.charCodeAt(0)) % 997;
+  return WARM_HUES[hash % WARM_HUES.length]!;
 }

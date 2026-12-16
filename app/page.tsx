@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PostGridSkeleton } from "@/components/post-card";
+import { PostListSkeleton } from "@/components/post-card";
 import { PostFeed } from "@/components/post-feed";
 import { getPostPreviews } from "@/lib/api";
 import { parsePage, POSTS_PER_PAGE, routes } from "@/lib/routes";
@@ -14,15 +14,17 @@ export const metadata: Metadata = {
 export default function HomePage({ searchParams }: PageProps<"/">) {
   return (
     <main className="flex flex-col gap-10">
-      <section className="flex max-w-2xl flex-col gap-3">
-        <p className="font-mono text-xs tracking-widest text-muted-foreground uppercase">The latest from the board</p>
-        <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Posts worth a slow read</h1>
-        <p className="text-lg text-muted-foreground text-pretty">
+      <section className="flex max-w-2xl flex-col gap-4">
+        <p className="font-mono text-xs tracking-widest text-brand uppercase">The latest from the board</p>
+        <h1 className="font-serif text-5xl font-semibold tracking-tight text-balance sm:text-6xl">
+          Posts worth a <em className="font-normal">slow</em> read
+        </h1>
+        <p className="font-serif text-xl leading-relaxed text-muted-foreground text-pretty">
           A hundred stories from JSONPlaceholder, served twelve at a time. Open one to read it in full and join the
           conversation.
         </p>
       </section>
-      <Suspense fallback={<PostGridSkeleton count={POSTS_PER_PAGE} />}>
+      <Suspense fallback={<PostListSkeleton count={POSTS_PER_PAGE} />}>
         <Feed searchParams={searchParams} />
       </Suspense>
     </main>

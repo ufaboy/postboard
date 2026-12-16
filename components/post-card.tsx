@@ -1,76 +1,96 @@
 import Link from "next/link";
-import { ArrowUpRightIcon, MessageSquareIcon, UserRoundIcon } from "lucide-react";
+import { ViewTransition } from "react";
+import { cn } from "cn";
 import { CommentCount } from "@/components/comment-count";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/lib/routes";
+import { postTitleTransition } from "@/lib/transitions";
 import type { PostPreview } from "@/lib/schemas";
-import { authorLabel, capitalize } from "@/lib/text";
+import { authorLabel, capitalize, postNumber } from "@/lib/text";
 
-export function PostCard({ post }: { post: PostPreview }) {
+type PostCardProps = {
+  post: PostPreview;
+  lead?: boolean;
+};
+
+export function PostCard({ post, lead = false }: PostCardProps) {
   return (
     <Link
       href={routes.post(post.id)}
-      className="group block h-full rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      className={cn(
+        "group grid gap-x-6 gap-y-3 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        lead ? "py-8 sm:py-10" : "py-6 sm:grid-cols-[4.5rem_1fr]",
+      )}
       data-testid="post-card"
     >
-      <Card className="h-full transition-[box-shadow,transform] duration-200 group-hover:-translate-y-0.5 group-hover:shadow-lg">
-        <CardHeader>
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span className="font-mono">#{String(post.id).padStart(3, "0")}</span>
-            <ArrowUpRightIcon className="size-4 opacity-0 transition-opacity group-hover:opacity-100" />
-          </div>
-          <CardTitle className="line-clamp-2 min-h-[2lh] text-base leading-snug wrap-anywhere">{capitalize(post.title)}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-1 flex-col gap-4">
-          <p className="line-clamp-3 wrap-anywhere text-muted-foreground">{capitalize(post.snippet)}</p>
-          <div className="mt-auto flex items-center gap-4 text-xs text-muted-foreground" data-testid="post-meta">
-            <span className="inline-flex items-center gap-1.5">
-              <UserRoundIcon className="size-3.5" />
-              {authorLabel(post.userId)}
-            </span>
-            {post.commentCount !== null && (
-              <span className="inline-flex items-center gap-1.5">
-                <MessageSquareIcon className="size-3.5" />
-                <CommentCount postId={post.id} serverCount={post.commentCount} />
-              </span>
+      <span className={cn("font-mono text-sm text-brand", lead ? "tracking-widest uppercase" : "pt-1.5")}>
+        {lead ? `Lead story · ${postNumber(post.id)}` : postNumber(post.id)}
+      </span>
+      <div className="flex min-w-0 flex-col gap-3">
+        <ViewTransition name={postTitleTransition(post.id)}>
+          <h2
+            className={cn(
+              "w-fit font-serif font-semibold tracking-tight text-balance wrap-anywhere decoration-brand/60 decoration-1 underline-offset-[0.18em] group-hover:underline",
+              lead ? "max-w-3xl text-3xl leading-tight sm:text-5xl sm:leading-[1.08]" : "line-clamp-2 text-xl leading-snug sm:text-2xl",
             )}
-          </div>
-        </CardContent>
-      </Card>
+          >
+            {capitalize(post.title)}
+          </h2>
+        </ViewTransition>
+        <p
+          className={cn(
+            "max-w-2xl font-serif wrap-anywhere text-muted-foreground text-pretty",
+            lead ? "line-clamp-3 text-lg leading-relaxed sm:text-xl" : "line-clamp-2 leading-relaxed",
+          )}
+        >
+          {capitalize(post.snippet)}
+        </p>
+        <PostMeta post={post} />
+      </div>
     </Link>
   );
 }
 
-export function PostCardSkeleton() {
+function PostMeta({ post }: { post: PostPreview }) {
   return (
-    <Card className="h-full">
-      <CardHeader>
-        <Skeleton className="h-3 w-10" />
-        <Skeleton className="h-5 w-4/5" />
-      </CardHeader>
-      <CardContent className="space-y-2">
-        <Skeleton className="h-3.5 w-full" />
-        <Skeleton className="h-3.5 w-11/12" />
-        <Skeleton className="h-3.5 w-2/3" />
-        <Skeleton className="mt-4 h-3 w-1/2" />
-      </CardContent>
-    </Card>
+    <div className="flex items-center gap-3 text-xs tracking-wide text-muted-foreground uppercase" data-testid="post-meta">
+      <span>{authorLabel(post.userId)}</span>
+      {post.commentCount !== null && (
+        <span className="flex items-center gap-3 before:size-1 before:rounded-full before:bg-border before:content-['']">
+          <CommentCount postId={post.id} serverCount={post.commentCount} />
+        </span>
+      )}
+    </div>
   );
 }
 
-export function PostGrid({ children }: { children: React.ReactNode }) {
-  return <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{children}</ul>;
+export function PostCardSkeleton({ lead = false }: { lead?: boolean }) {
+  return (
+    <div className={cn("grid gap-x-6 gap-y-3", lead ? "py-8 sm:py-10" : "py-6 sm:grid-cols-[4.5rem_1fr]")}>
+      <Skeleton className={cn("h-4", lead ? "w-40" : "mt-1.5 w-10")} />
+      <div className="flex flex-col gap-3">
+        <Skeleton className={lead ? "h-12 w-4/5" : "h-7 w-3/4"} />
+        {lead && <Skeleton className="h-12 w-3/5" />}
+        <Skeleton className="h-4 w-full max-w-2xl" />
+        <Skeleton className="h-4 w-2/3 max-w-xl" />
+        <Skeleton className="mt-1 h-3 w-36" />
+      </div>
+    </div>
+  );
 }
 
-export function PostGridSkeleton({ count = 12 }: { count?: number }) {
+export function PostList({ children }: { children: React.ReactNode }) {
+  return <ul className="flex flex-col divide-y border-y">{children}</ul>;
+}
+
+export function PostListSkeleton({ count = 12 }: { count?: number }) {
   return (
-    <PostGrid>
+    <PostList>
       {Array.from({ length: count }, (_, index) => (
         <li key={index}>
-          <PostCardSkeleton />
+          <PostCardSkeleton lead={index === 0} />
         </li>
       ))}
-    </PostGrid>
+    </PostList>
   );
 }

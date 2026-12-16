@@ -33,3 +33,7 @@ export function countLabel(count: number, noun: string): string {
 export function authorLabel(userId: number): string {
   return `User ${userId}`;
 }
+
+export function postNumber(postId: number): string {
+  return `No. ${String(postId).padStart(3, "0")}`;
+}

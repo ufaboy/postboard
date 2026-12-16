@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { loadPostsPage } from "@/app/actions";
-import { PostCard, PostCardSkeleton, PostGrid } from "@/components/post-card";
+import { PostCard, PostCardSkeleton, PostList } from "@/components/post-card";
 import { buttonVariants } from "@/components/ui/button";
 import { POSTS_PER_PAGE, routes } from "@/lib/routes";
 import type { PostPreview } from "@/lib/schemas";
@@ -56,14 +56,14 @@ export function PostFeed({ initialPosts, initialPage, total }: PostFeedProps) {
 
   return (
     <div className="flex flex-col gap-8">
-      <PostGrid>
+      <PostList>
         {posts.map((post, index) => (
           <li
             key={post.id}
             className="animate-in duration-500 fade-in slide-in-from-bottom-2 fill-mode-both"
             style={{ animationDelay: `${(index % POSTS_PER_PAGE) * 30}ms` }}
           >
-            <PostCard post={post} />
+            <PostCard post={post} lead={index === 0} />
           </li>
         ))}
         {isPending &&
@@ -72,10 +72,10 @@ export function PostFeed({ initialPosts, initialPage, total }: PostFeedProps) {
               <PostCardSkeleton />
             </li>
           ))}
-      </PostGrid>
+      </PostList>
 
       <div className="flex flex-col items-center gap-3">
-        <p className="text-sm text-muted-foreground" aria-live="polite" data-testid="feed-status">
+        <p className="font-mono text-xs tracking-widest text-muted-foreground uppercase" aria-live="polite" data-testid="feed-status">
           Showing {posts.length} of {total} posts
         </p>
         {hasMore ? (
@@ -84,13 +84,13 @@ export function PostFeed({ initialPosts, initialPage, total }: PostFeedProps) {
             scroll={false}
             onClick={showMore}
             aria-busy={isPending}
-            className={buttonVariants({ variant: "outline", size: "lg", className: "min-w-40" })}
+            className={buttonVariants({ variant: "outline", size: "lg", className: "min-w-44 rounded-full bg-transparent" })}
           >
             {isPending && <Loader2Icon className="animate-spin" />}
             {isPending ? "Loading…" : "Show More"}
           </Link>
         ) : (
-          <p className="text-sm font-medium">You have reached the end.</p>
+          <p className="font-serif text-lg italic">You have reached the end.</p>
         )}
       </div>
     </div>

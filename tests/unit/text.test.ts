@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authorLabel, capitalize, countLabel, initials, toParagraphs, toSnippet } from "@/lib/text";
+import { authorLabel, capitalize, countLabel, initials, postNumber, toParagraphs, toSnippet } from "@/lib/text";
 
 describe("toSnippet", () => {
   it("keeps short text intact and flattens whitespace", () => {
@@ -34,5 +34,12 @@ describe("text helpers", () => {
 
   it("labels an author by id", () => {
     expect(authorLabel(3)).toBe("User 3");
+  });
+});
+
+describe("postNumber", () => {
+  it("pads the id to three digits", () => {
+    expect(postNumber(7)).toBe("No. 007");
+    expect(postNumber(100)).toBe("No. 100");
   });
 });

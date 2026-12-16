@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, ViewTransition } from "react";
 import { CommentsSkeleton } from "@/components/article-skeleton";
 import { CommentsSection } from "@/components/comments-section";
 import { JsonLd } from "@/components/json-ld";
@@ -10,6 +10,7 @@ import { findPost, postStaticParams, requirePost } from "@/lib/post-page";
 import { routes } from "@/lib/routes";
 import { baseOpenGraph } from "@/lib/site";
 import { postBreadcrumbs } from "@/lib/structured-data";
+import { postTitleTransition } from "@/lib/transitions";
 import { capitalize, countLabel, toSnippet } from "@/lib/text";
 
 export const generateStaticParams = postStaticParams;
@@ -36,8 +37,8 @@ function commentsDescription(post: Post, comments: Comment[]): string {
 
 export default function CommentsPage({ params }: PageProps<"/posts/[id]/comments">) {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-2">
-      <p className="font-mono text-xs tracking-widest text-muted-foreground uppercase">Discussion</p>
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 sm:pt-4">
+      <p className="font-mono text-xs tracking-widest text-brand uppercase">Discussion</p>
       <Suspense fallback={<CommentsSkeleton />}>
         <CommentsContent params={params} />
       </Suspense>
@@ -50,14 +51,19 @@ async function CommentsContent({ params }: Pick<PageProps<"/posts/[id]/comments"
   const comments = await getComments(post.id);
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-10">
       <JsonLd data={postBreadcrumbs(post, "comments")} />
-      <h1 className="text-3xl font-semibold tracking-tight text-balance">
-        <span className="sr-only">Comments on </span>
-        <Link href={routes.post(post.id)} className="underline-offset-4 hover:underline">
-          {capitalize(post.title)}
-        </Link>
-      </h1>
+      <ViewTransition name={postTitleTransition(post.id)}>
+        <h1 className="font-serif text-3xl leading-tight font-semibold tracking-tight text-balance wrap-anywhere sm:text-4xl">
+          <span className="sr-only">Comments on </span>
+          <Link
+            href={routes.post(post.id)}
+            className="decoration-brand/60 decoration-1 underline-offset-[0.18em] hover:underline"
+          >
+            {capitalize(post.title)}
+          </Link>
+        </h1>
+      </ViewTransition>
       <CommentsSection postId={post.id} initialComments={comments} />
     </div>
   );

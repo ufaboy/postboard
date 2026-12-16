@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { addComment } from "@/app/actions";
 import { CommentItem } from "@/components/comment-item";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -63,12 +62,16 @@ export function CommentsSection({ postId, initialComments }: { postId: number; i
   const total = initialComments.length + local.length;
 
   return (
-    <div className="flex flex-col gap-10">
-      <section aria-labelledby="comments-heading" className="flex flex-col gap-4">
-        <h2 id="comments-heading" className="text-xl font-semibold tracking-tight" data-testid="comments-count">
+    <div className="flex flex-col gap-12">
+      <section aria-labelledby="comments-heading" className="flex flex-col gap-2">
+        <h2
+          id="comments-heading"
+          className="rule-double pt-4 font-serif text-2xl font-semibold tracking-tight"
+          data-testid="comments-count"
+        >
           {countLabel(total, "comment")}
         </h2>
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col">
           {initialComments.map((comment) => (
             <CommentItem key={comment.id} {...comment} anchorId={`comment-${comment.id}`} />
           ))}
@@ -96,62 +99,62 @@ export function CommentsSection({ postId, initialComments }: { postId: number; i
         </ul>
       </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Leave a comment</CardTitle>
-          <CardDescription>Your comment is sent to JSONPlaceholder and shown right here.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form action={formAction} noValidate className="flex flex-col gap-4" aria-busy={isPending}>
-            <div className="sm:max-w-sm">
-              <Field label="Email" name="email" error={state.fieldErrors.email}>
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  spellCheck={false}
-                  autoCapitalize="off"
-                  defaultValue={state.values.email ?? rememberedEmail ?? ""}
-                  aria-invalid={Boolean(state.fieldErrors.email)}
-                  aria-describedby={state.fieldErrors.email ? "email-error" : undefined}
-                  placeholder="you@example.com"
-                  required
-                />
-              </Field>
-            </div>
-            <Field label="Comment" name="body" error={state.fieldErrors.body}>
-              <div className="relative">
-                <Textarea
-                  id="body"
-                  name="body"
-                  rows={4}
-                  defaultValue={state.values.body}
-                  autoComplete="off"
-                  aria-invalid={Boolean(state.fieldErrors.body)}
-                  aria-describedby={state.fieldErrors.body ? "body-error" : undefined}
-                  placeholder="Share your thoughts…"
-                  maxLength={2000}
-                  required
-                  onKeyDown={submitOnModEnter}
-                  className="max-h-80 min-h-28 resize-none pb-12"
-                />
-                <Button
-                  type="submit"
-                  size="sm"
-                  className="absolute right-2 bottom-2"
-                  disabled={isPending}
-                  title="Send (Ctrl+Enter, ⌘+Enter on Mac)"
-                  aria-keyshortcuts="Control+Enter Meta+Enter"
-                >
-                  {isPending ? <Loader2Icon className="animate-spin" /> : <SendIcon />}
-                  {isPending ? "Sending…" : "Send"}
-                </Button>
-              </div>
+      <section aria-labelledby="new-comment-heading" className="flex flex-col gap-6 rounded-lg border bg-card p-5 sm:p-7">
+        <div className="flex flex-col gap-1">
+          <h2 id="new-comment-heading" className="font-serif text-2xl font-semibold tracking-tight">
+            Leave a comment
+          </h2>
+          <p className="text-sm text-muted-foreground">Your comment is sent to JSONPlaceholder and shown right here.</p>
+        </div>
+        <form action={formAction} noValidate className="flex flex-col gap-4" aria-busy={isPending}>
+          <div className="sm:max-w-sm">
+            <Field label="Email" name="email" error={state.fieldErrors.email}>
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                spellCheck={false}
+                autoCapitalize="off"
+                defaultValue={state.values.email ?? rememberedEmail ?? ""}
+                aria-invalid={Boolean(state.fieldErrors.email)}
+                aria-describedby={state.fieldErrors.email ? "email-error" : undefined}
+                placeholder="you@example.com"
+                required
+              />
             </Field>
-          </form>
-        </CardContent>
-      </Card>
+          </div>
+          <Field label="Comment" name="body" error={state.fieldErrors.body}>
+            <div className="relative">
+              <Textarea
+                id="body"
+                name="body"
+                rows={4}
+                defaultValue={state.values.body}
+                autoComplete="off"
+                aria-invalid={Boolean(state.fieldErrors.body)}
+                aria-describedby={state.fieldErrors.body ? "body-error" : undefined}
+                placeholder="Share your thoughts…"
+                maxLength={2000}
+                required
+                onKeyDown={submitOnModEnter}
+                className="max-h-80 min-h-32 resize-none pb-12 font-serif text-base"
+              />
+              <Button
+                type="submit"
+                size="sm"
+                className="absolute right-2 bottom-2 rounded-full px-3"
+                disabled={isPending}
+                title="Send (Ctrl+Enter, ⌘+Enter on Mac)"
+                aria-keyshortcuts="Control+Enter Meta+Enter"
+              >
+                {isPending ? <Loader2Icon className="animate-spin" /> : <SendIcon />}
+                {isPending ? "Sending…" : "Send"}
+              </Button>
+            </div>
+          </Field>
+        </form>
+      </section>
     </div>
   );
 }
