@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createPostIdIndex } from "@/lib/known-posts";
 
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
 
 function clock(start = 0) {
   let time = start;
@@ -36,13 +36,26 @@ describe("post id index", () => {
     expect(await createPostIdIndex(async () => []).count()).toBeNull();
   });
 
-  it("reloads the list once a day", async () => {
+  it("refreshes once for a new post and page after the retry interval", async () => {
+    const time = clock();
+    const load = vi.fn().mockResolvedValueOnce([1]).mockResolvedValueOnce([1, 2]);
+    const index = createPostIdIndex(load, time.now);
+    expect(await index.count()).toBe(1);
+    time.advance(59_999);
+    expect(await index.mayExist(2)).toBe(false);
+    time.advance(1);
+    expect(await Promise.all([index.count(2), index.mayExist(2)])).toEqual([2, true]);
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it("reloads the list once an hour for known posts", async () => {
     const time = clock();
     const load = vi.fn().mockResolvedValueOnce([1]).mockResolvedValueOnce([1, 2]);
     const { mayExist } = createPostIdIndex(load, time.now);
     expect(await mayExist(2)).toBe(false);
-    time.advance(DAY - 1);
-    expect(await mayExist(2)).toBe(false);
+    time.advance(HOUR - 1);
+    expect(await mayExist(1)).toBe(true);
+    expect(load).toHaveBeenCalledTimes(1);
     time.advance(1);
     expect(await mayExist(2)).toBe(true);
   });

@@ -95,7 +95,11 @@ export function CommentsSection({ postId, initialComments }: { postId: number; i
                     variant="ghost"
                     size="icon-xs"
                     aria-label="Remove my comment"
-                    onClick={() => removeLocalComment(postId, comment.key)}
+                    onClick={() => {
+                      if (!removeLocalComment(postId, comment.key)) {
+                        toast.error("Could not remove the comment from this browser. Please try again.");
+                      }
+                    }}
                   >
                     <XIcon />
                   </Button>

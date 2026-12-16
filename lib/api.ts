@@ -9,9 +9,9 @@ import { POSTS_PER_PAGE } from "./routes";
 import { commentSchema, postSchema, type Comment, type NewComment, type Post, type PostPreviewPage } from "./schemas";
 import { toSnippet } from "./text";
 
-export async function getPostPreviewPage(page: number): Promise<PostPreviewPage> {
+async function getPostPage(page: number) {
   "use cache";
-  cacheLife("days");
+  cacheLife("hours");
   cacheTag("posts");
 
   const start = (page - 1) * POSTS_PER_PAGE;
@@ -19,7 +19,11 @@ export async function getPostPreviewPage(page: number): Promise<PostPreviewPage>
   const response = await request(path);
   if (!response) throw new ApiError("Post list is unavailable", "not-found", 404);
   const fetched = await readJson(response, path, z.array(postSchema));
-  const { items: posts, total, hasMore } = toPage(fetched, start, POSTS_PER_PAGE, response.headers.get("x-total-count"));
+  return toPage(fetched, start, POSTS_PER_PAGE, response.headers.get("x-total-count"));
+}
+
+export async function getPostPreviewPage(page: number): Promise<PostPreviewPage> {
+  const { items: posts, total, hasMore } = await getPostPage(page);
 
   const commentCounts = await Promise.all(
     posts.map((post) =>
@@ -44,7 +48,7 @@ export async function getPostPreviewPage(page: number): Promise<PostPreviewPage>
 
 export async function getPostIds(): Promise<number[]> {
   "use cache";
-  cacheLife("days");
+  cacheLife("hours");
   cacheTag("posts");
 
   return fetchPostIds();
@@ -52,7 +56,7 @@ export async function getPostIds(): Promise<number[]> {
 
 export async function getPost(id: number): Promise<Post | null> {
   "use cache";
-  cacheLife("days");
+  cacheLife("hours");
   cacheTag("posts", `post-${id}`);
 
   return requestJson(`/posts/${id}`, postSchema);

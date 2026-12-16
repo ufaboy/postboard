@@ -51,6 +51,28 @@ test.describe("comment form", () => {
     await expect(page.getByTestId("comments-count")).toHaveText("5 comments");
   });
 
+  test("keeps a saved comment visible when deleting it fails", async ({ page }) => {
+    await page.goto("/post-2-comments");
+    const send = await hydrated(page.getByRole("button", { name: "Send" }));
+    await page.getByLabel("Email", { exact: true }).fill("remove@example.com");
+    await page.getByLabel("Comment", { exact: true }).fill("Keep this comment until deletion succeeds.");
+    await send.click();
+    const remove = page.getByRole("button", { name: "Remove my comment" });
+    await expect(remove).toBeVisible();
+    await page.evaluate(() => {
+      const original = Storage.prototype.removeItem;
+      Storage.prototype.removeItem = function (key) {
+        if (key.startsWith("postboard:comments:")) throw new DOMException("Storage blocked", "SecurityError");
+        original.call(this, key);
+      };
+    });
+    await remove.click();
+    await expect(page.getByText(/Could not remove the comment/)).toBeVisible();
+    await expect(remove).toBeVisible();
+    await page.reload();
+    await expect(remove).toBeVisible();
+  });
+
   test("keeps a comment for the session when storage is full", async ({ page }) => {
     await page.addInitScript(() => {
       Storage.prototype.setItem = () => {

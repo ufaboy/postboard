@@ -48,6 +48,15 @@ test.describe("page parameter", () => {
     await expect(page.getByRole("link", { name: "Show More" })).toHaveAttribute("href", "/?page=3");
   });
 
+  test("normalizes repeated pages before rewriting and preserves other parameters", async ({ page }) => {
+    await page.goto("/?page=2&page=3&source=test");
+    await expect(page).toHaveURL("/?page=2&source=test");
+    await expect(page.getByTestId("post-card")).toHaveCount(24);
+    await page.goto("/?page=bad&page=2");
+    await expect(page).toHaveURL("/");
+    await expect(page.getByTestId("post-card")).toHaveCount(12);
+  });
+
   test("ignores an invalid page parameter", async ({ page }) => {
     await page.goto("/?page=abc");
     await expect(page.getByTestId("post-card")).toHaveCount(12);
