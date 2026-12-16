@@ -36,13 +36,15 @@ docker build --build-arg SITE_URL=https://blog.example.com -t postboard .
 
 ### Vercel
 
-```bash
-npx vercel deploy --prod
-```
+Проект `postboard` в Vercel импортирован из GitHub-репозитория: каждый push в `main` собирается и
+выкатывается в production автоматически, отдельной команды для деплоя нет.
 
-`SITE_URL` задавать не нужно: если он пуст, адрес берётся из системной переменной Vercel
-`VERCEL_PROJECT_PRODUCTION_URL` (`lib/site.ts`), поэтому canonical, Open Graph, sitemap и robots
-сразу указывают на production-домен, а не на адрес конкретного деплоя. На Vercel rewrites выполняет
+Production-домен `postboard-gold.vercel.app` задан явно через переменную окружения
+`SITE_URL=https://postboard-gold.vercel.app` (Production), поэтому canonical, Open Graph, sitemap и
+robots указывают на него. Без `SITE_URL` адрес берётся из системной переменной
+`VERCEL_PROJECT_PRODUCTION_URL` (`lib/site.ts`), но при нескольких доменах Vercel может подставить
+не тот. Технический домен `postboard-q9rw.vercel.app` отвечает 308-редиректом на основной.
+На Vercel rewrites выполняет
 его собственный edge-роутер, и `caseSensitiveRoutes` туда не доходит: `/POST-1` отдаёт пост, но
 с canonical на `/post-1`, так что дубля в индексе нет.
 
