@@ -5,7 +5,7 @@ import { classifyPath, routes } from "./lib/routes";
 export async function proxy(request: NextRequest) {
   const target = classifyPath(request.nextUrl.pathname);
   const missing = target.kind === "internal" || (target.kind === "post" && !(await postMayExist(target.id)));
-  if (missing) return NextResponse.rewrite(new URL(routes.notFound, request.url));
+  if (missing) return NextResponse.rewrite(new URL(routes.notFound, request.url), { status: 404 });
 }
 
 export const config = {
