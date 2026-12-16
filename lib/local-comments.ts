@@ -26,8 +26,16 @@ function parse(raw: string | null): StoredComment[] {
   }
 }
 
+function readRaw(postId: number): string | null {
+  try {
+    return window.localStorage.getItem(storageKey(postId));
+  } catch {
+    return null;
+  }
+}
+
 function read(postId: number): StoredComment[] {
-  const raw = window.localStorage.getItem(storageKey(postId));
+  const raw = readRaw(postId);
   const cached = snapshots.get(postId);
   if (cached?.raw === raw) return cached.value;
   const value = parse(raw);
