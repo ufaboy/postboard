@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { loadPostsPage } from "@/app/actions";
@@ -21,7 +21,7 @@ export function PostFeed({ initialPosts, initialPage, total }: PostFeedProps) {
   const [posts, setPosts] = useState(initialPosts);
   const [page, setPage] = useState(initialPage);
   const [revealId, setRevealId] = useState<number | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, setIsPending] = useState(false);
 
   if (source !== initialPosts) {
     setSource(initialPosts);
@@ -34,28 +34,25 @@ export function PostFeed({ initialPosts, initialPage, total }: PostFeedProps) {
   const nextPage = page + 1;
   const skeletonCount = Math.min(POSTS_PER_PAGE, total - posts.length);
 
-  function showMore(event: React.MouseEvent<HTMLAnchorElement>) {
+  async function showMore(event: React.MouseEvent<HTMLAnchorElement>) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
     event.preventDefault();
     if (isPending) return;
 
-    startTransition(async () => {
-      try {
-        const next = await loadPostsPage(nextPage);
-        const firstFresh = next.posts.find((post) => !posts.some(({ id }) => id === post.id));
-        startTransition(() => {
-          setPosts((current) => {
-            const known = new Set(current.map((post) => post.id));
-            return [...current, ...next.posts.filter((post) => !known.has(post.id))];
-          });
-          setPage(nextPage);
-          setRevealId(firstFresh?.id ?? null);
-        });
-        window.history.replaceState(window.history.state, "", routes.home(nextPage));
-      } catch {
-        toast.error("Could not load more posts. Please try again.");
-      }
-    });
+    setIsPending(true);
+    try {
+      const next = await loadPostsPage(nextPage);
+      setPosts((current) => {
+        const known = new Set(current.map((post) => post.id));
+        return [...current, ...next.posts.filter((post) => !known.has(post.id))];
+      });
+      setPage(nextPage);
+      setRevealId(next.posts.find((post) => !posts.some(({ id }) => id === post.id))?.id ?? null);
+    } catch {
+      toast.error("Could not load more posts. Please try again.");
+    } finally {
+      setIsPending(false);
+    }
   }
 
   return (

@@ -9,9 +9,19 @@ test.describe("home feed", () => {
 
     await page.getByRole("link", { name: "Show More" }).click();
     await expect(cards).toHaveCount(24);
-    await expect(page).toHaveURL("/?page=2");
+    await expect(page).toHaveURL("/");
+  });
 
-    await page.reload();
+  test("keeps the loaded feed when coming back from a post", async ({ page }) => {
+    await page.goto("/");
+    const cards = page.getByTestId("post-card");
+    await page.getByRole("link", { name: "Show More" }).click();
+    await expect(cards).toHaveCount(24);
+
+    await cards.nth(12).click();
+    await expect(page).toHaveURL("/post-13");
+    await page.goBack();
+    await expect(page).toHaveURL("/");
     await expect(cards).toHaveCount(24);
   });
 
@@ -30,8 +40,8 @@ test.describe("home feed", () => {
   });
 });
 
-test.describe("shareable feed URL", () => {
-  test("Show More is a real link to the next page", async ({ page }) => {
+test.describe("page parameter without JavaScript", () => {
+  test("the server renders /?page=N and Show More links to the next page", async ({ page }) => {
     await page.goto("/?page=2");
     await expect(page.getByTestId("post-card")).toHaveCount(24);
     await expect(page.getByRole("link", { name: "Show More" })).toHaveAttribute("href", "/?page=3");
