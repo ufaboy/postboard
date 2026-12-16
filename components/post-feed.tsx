@@ -20,12 +20,14 @@ export function PostFeed({ initialPosts, initialPage, total }: PostFeedProps) {
   const [source, setSource] = useState(initialPosts);
   const [posts, setPosts] = useState(initialPosts);
   const [page, setPage] = useState(initialPage);
+  const [revealId, setRevealId] = useState<number | null>(null);
   const [isPending, startTransition] = useTransition();
 
   if (source !== initialPosts) {
     setSource(initialPosts);
     setPosts(initialPosts);
     setPage(initialPage);
+    setRevealId(null);
   }
 
   const hasMore = posts.length < total;
@@ -40,12 +42,14 @@ export function PostFeed({ initialPosts, initialPage, total }: PostFeedProps) {
     startTransition(async () => {
       try {
         const next = await loadPostsPage(nextPage);
+        const firstFresh = next.posts.find((post) => !posts.some(({ id }) => id === post.id));
         startTransition(() => {
           setPosts((current) => {
             const known = new Set(current.map((post) => post.id));
             return [...current, ...next.posts.filter((post) => !known.has(post.id))];
           });
           setPage(nextPage);
+          setRevealId(firstFresh?.id ?? null);
         });
         window.history.replaceState(window.history.state, "", routes.home(nextPage));
       } catch {
@@ -60,7 +64,8 @@ export function PostFeed({ initialPosts, initialPage, total }: PostFeedProps) {
         {posts.map((post, index) => (
           <li
             key={post.id}
-            className="animate-in duration-500 fade-in slide-in-from-bottom-2 fill-mode-both"
+            ref={post.id === revealId ? revealPost : undefined}
+            className="scroll-mt-20 animate-in duration-500 fade-in slide-in-from-bottom-2 fill-mode-both"
             style={{ animationDelay: `${(index % POSTS_PER_PAGE) * 30}ms` }}
           >
             <PostCard post={post} lead={index === 0} />
@@ -95,4 +100,11 @@ export function PostFeed({ initialPosts, initialPage, total }: PostFeedProps) {
       </div>
     </div>
   );
+}
+
+function revealPost(node: HTMLLIElement | null) {
+  if (!node) return;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  node.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  node.querySelector("a")?.focus({ preventScroll: true });
 }

@@ -15,6 +15,14 @@ test.describe("home feed", () => {
     await expect(cards).toHaveCount(24);
   });
 
+  test("brings the first new post into view and focus after Show More", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("link", { name: "Show More" }).click();
+    const firstNew = page.getByTestId("post-card").nth(12);
+    await expect(firstNew).toBeFocused();
+    await expect(firstNew).toBeInViewport();
+  });
+
   test("reaches the end after 100 posts", async ({ page }) => {
     await page.goto("/?page=9");
     await expect(page.getByTestId("post-card")).toHaveCount(100);
