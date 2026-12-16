@@ -28,6 +28,8 @@ export type FieldErrors = Partial<Record<NewCommentField, string>>;
 
 export type PostPreview = Pick<Post, "id" | "userId" | "title"> & { snippet: string; commentCount: number | null };
 
+export type PostPreviewPage = { posts: PostPreview[]; total: number | null; hasMore: boolean };
+
 export function toFieldErrors(error: z.ZodError<NewComment>): FieldErrors {
   const flat = z.flattenError(error).fieldErrors;
   return {

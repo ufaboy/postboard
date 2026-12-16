@@ -11,14 +11,15 @@ Reviewers grade the non-standard routing first; treat it as the showcase.
 | Dev server (port 3000) | `npm run dev`, or the `postboard-dev` entry in `.claude/launch.json` |
 | Lint / types | `npm run lint`, `npm run typecheck` (runs `next typegen`, which generates `PageProps` / `LayoutProps`) |
 | Unit tests | `npm test` (Vitest, `tests/unit/`) |
-| E2E tests | `npm run test:e2e` (Playwright builds and serves prod on port 3200; set `E2E_BASE_URL` to test a running server) |
+| E2E tests | `npm run test:e2e` (prod build in `.next-e2e`, app on 3200, local mock API on 3201; `E2E_BASE_URL` bypasses both servers) |
+| Live API smoke test | `npm run test:live` (optional, read-only, excluded from CI) |
 | Container | `docker build .` or `docker compose up` (standalone output, `SITE_URL` build arg) |
 
 **Done** means lint, typecheck, unit, e2e and `docker build` are all green.
 
 ## Layout
 
-- `app/posts/[id]/` and `app/posts/[id]/comments/`: internal routes behind the public URLs.
+- `app/posts/[id]/`, `app/posts/[id]/comments/` and `app/feed/[page]/`: internal routes behind the public URLs.
 - `app/@breadcrumbs/`: parallel-route slot rendered by the header; mirrors the page tree.
 - `app/actions.ts`: Server Actions; every argument is untrusted and parsed with zod.
 - `lib/routes.ts`: URL shapes, id patterns, `parsePostId` / `parsePage`.
@@ -26,15 +27,17 @@ Reviewers grade the non-standard routing first; treat it as the showcase.
   with `'use cache'` (`server-only`, zod-validated) for pages and actions.
 - `proxy.ts` + `lib/known-posts.ts`: real 404s before rendering (see Routing).
 - `lib/post-page.ts`: shared `generateStaticParams`, `findPost` / `requirePost` for both post routes.
+- `lib/feed-page.ts` + `components/feed-page.tsx`: the feed for `/` and `/?page=N`.
 - `lib/site.ts`, `lib/structured-data.ts`, `*/opengraph-image.tsx`: SEO metadata, JSON-LD, OG cards.
 - `lib/security-headers.ts`: CSP and other headers, applied in `next.config.ts`.
 - `components/ui/`: shadcn primitives (Base UI); add new ones with the shadcn CLI per `components.json`.
 
 ## Routing
 
-Public pages are `/`, `/post-{id}` and `/post-{id}-comments`. App Router has no partial dynamic segments,
-so `rewrites` in `next.config.ts` map the public URLs onto `app/posts/[id]`, and `redirects` send the
-internal URLs back with a 308: every page has exactly one URL.
+Public pages are `/`, `/?page=N`, `/post-{id}` and `/post-{id}-comments`. App Router has no partial dynamic
+segments, so `rewrites` in `next.config.ts` map the public URLs onto `app/posts/[id]`, and `redirects` send the
+internal URLs back with a 308: every page has exactly one URL. `/?page=N` goes to `app/feed/[page]` through a
+`beforeFiles` rewrite with a `has` query condition, so the feed is prerendered instead of reading `searchParams`.
 
 - `lib/routes.ts` is the single source of truth: links use `routes.*`, config uses the `*Patterns` objects.
   A new route shape starts there, then gains a rewrite, a redirect and a case in `tests/e2e/routing.spec.ts`.
@@ -43,8 +46,9 @@ internal URLs back with a 308: every page has exactly one URL.
   file-based internal URL never reaches the markup.
 - Under Cache Components a page commits to `200` before `notFound()` can run, so `proxy.ts` answers 404 first:
   for a well-formed id missing from the post list (`lib/known-posts.ts`, fails open when the API is down) and
-  for any internal `/posts/...` URL that the 308 redirects did not catch. `classifyPath` in `lib/routes.ts`
-  decides; a new route shape needs a case there too.
+  for any internal `/posts/...` or `/feed/...` URL that the 308 redirects did not catch. `classifyPath` in `lib/routes.ts`
+  decides; a new route shape needs a case there too. The proxy also sends `/?page=N` past the last page to the
+  last page with a 307, using the same id list.
 
 ## Data
 
@@ -56,7 +60,10 @@ internal URLs back with a 308: every page has exactly one URL.
 - Fetches use `'use cache'` + `cacheLife` + `cacheTag`. The build must succeed offline: when the id list
   fails, `postStaticParams` returns placeholder id `0`, which the page turns into `notFound()`
   (Cache Components rejects an empty `generateStaticParams`).
-- Await `params` / `searchParams` inside a `<Suspense>` boundary; pages pass the promise down to an async child.
+- Every page must read without JavaScript (`tests/e2e/no-javascript.spec.ts`). React moves a resolved
+  `<Suspense>` boundary over ~12.8 KB into a hidden `<div>` revealed by an inline script, even in static HTML,
+  so main content never sits inside `<Suspense>`: pages await `params` at the top (allowed with
+  `generateStaticParams`) and never read `searchParams`. Keep `<Suspense>` for small, optional parts.
 
 ## Security
 

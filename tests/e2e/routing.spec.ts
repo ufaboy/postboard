@@ -19,11 +19,20 @@ test.describe("non-standard routing", () => {
     for (const [from, to] of [
       ["/posts/3", "/post-3"],
       ["/posts/3/comments", "/post-3-comments"],
+      ["/feed/3", "/?page=3"],
     ]) {
       const response = await request.get(from, { maxRedirects: 0 });
       expect(response.status()).toBe(308);
-      expect(new URL(response.headers().location, "http://x").pathname).toBe(to);
+      const location = new URL(response.headers().location, "http://x");
+      expect(location.pathname + location.search).toBe(to);
     }
+  });
+
+  test("sends a page past the end of the feed to the last page", async ({ request }) => {
+    const response = await request.get("/?page=50", { maxRedirects: 0 });
+    expect(response.status()).toBe(307);
+    const location = new URL(response.headers().location, "http://x");
+    expect(location.pathname + location.search).toBe("/?page=9");
   });
 
   for (const path of ["/post-abc", "/post-0", "/post-01", "/post-1-comments/extra", "/post--1"]) {
@@ -39,7 +48,16 @@ test.describe("non-standard routing", () => {
     });
   }
 
-  for (const path of ["/posts", "/posts/abc", "/posts/0", "/posts/1/opengraph-image", "/posts/1/comments/opengraph-image"]) {
+  for (const path of [
+    "/posts",
+    "/posts/abc",
+    "/posts/0",
+    "/posts/1/opengraph-image",
+    "/posts/1/comments/opengraph-image",
+    "/feed",
+    "/feed/abc",
+    "/feed/0",
+  ]) {
     test(`hides the internal URL ${path}`, async ({ request }) => {
       expect((await request.get(path, { maxRedirects: 0 })).status()).toBe(404);
     });

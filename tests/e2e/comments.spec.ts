@@ -2,6 +2,25 @@ import { expect, test } from "@playwright/test";
 import { hydrated } from "./hydration";
 
 test.describe("comment form", () => {
+  test("keeps the draft and rolls back the optimistic comment after a 503", async ({ page }) => {
+    test.skip(Boolean(process.env.E2E_BASE_URL), "Requires the local API fixture");
+    await page.goto("/post-2-comments");
+    await expect(page.getByTestId("comment").first()).toContainText("reader's response to article 2");
+    await hydrated(page.getByRole("button", { name: "Send" }));
+    const email = page.getByLabel("Email", { exact: true });
+    const body = page.getByLabel("Comment", { exact: true });
+    await email.fill("unavailable@example.com");
+    await body.fill("Keep this draft if the service is down.");
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page.getByText("The comment service is unavailable. Please try again.")).toBeVisible();
+    await expect(page.getByTestId("comments-count")).toHaveText("5 comments");
+    await expect(body).toHaveValue("Keep this draft if the service is down.");
+    await email.fill("retry@example.com");
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page.locator('[data-variant="local"]')).toContainText("Keep this draft");
+    await expect(page.getByTestId("comments-count")).toHaveText("6 comments");
+  });
+
   test("validates fields before sending", async ({ page }) => {
     await page.goto("/post-2-comments");
     await hydrated(page.getByRole("button", { name: "Send" }));
@@ -29,6 +48,30 @@ test.describe("comment form", () => {
 
     await mine.getByRole("button", { name: "Remove my comment" }).click();
     await expect(mine).toHaveCount(0);
+    await expect(page.getByTestId("comments-count")).toHaveText("5 comments");
+  });
+
+  test("keeps a comment for the session when storage is full", async ({ page }) => {
+    await page.addInitScript(() => {
+      Storage.prototype.setItem = () => {
+        throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+      };
+    });
+    await page.goto("/post-3-comments");
+    await hydrated(page.getByRole("button", { name: "Send" }));
+    await page.getByLabel("Email", { exact: true }).fill("full@example.com");
+    await page.getByLabel("Comment", { exact: true }).fill("Storage is full, but this comment must still show up.");
+    await page.getByRole("button", { name: "Send" }).click();
+
+    const mine = page.locator('[data-testid="comment"][data-variant="local"]');
+    await expect(mine).toContainText("Storage is full");
+    await expect(page.getByText("Comment published, but not saved")).toBeVisible();
+    await expect(page.getByLabel("Email", { exact: true })).toHaveValue("full@example.com");
+
+    await mine.getByRole("button", { name: "Remove my comment" }).click();
+    await expect(mine).toHaveCount(0);
+
+    await page.reload();
     await expect(page.getByTestId("comments-count")).toHaveText("5 comments");
   });
 

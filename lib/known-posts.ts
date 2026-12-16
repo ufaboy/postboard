@@ -1,3 +1,4 @@
+import { fallbackTo } from "./failures";
 import { fetchPostIds } from "./jsonplaceholder";
 
 const FRESH_MS = 24 * 60 * 60 * 1000;
@@ -5,14 +6,19 @@ const RETRY_MS = 60 * 1000;
 
 type Snapshot = { ids: Promise<ReadonlySet<number> | null>; expiresAt: number };
 
-export function createPostIdIndex(load: () => Promise<number[]>, now: () => number = Date.now) {
+export type PostIdIndex = {
+  mayExist: (id: number) => Promise<boolean>;
+  count: () => Promise<number | null>;
+};
+
+export function createPostIdIndex(load: () => Promise<number[]>, now: () => number = Date.now): PostIdIndex {
   let snapshot: Snapshot | null = null;
 
   function refresh(): Snapshot {
     const next: Snapshot = {
       ids: load()
         .then((ids) => (ids.length > 0 ? new Set(ids) : null))
-        .catch(() => null),
+        .catch(fallbackTo("post id index", null)),
       expiresAt: now() + RETRY_MS,
     };
     void next.ids.then((ids) => {
@@ -21,11 +27,18 @@ export function createPostIdIndex(load: () => Promise<number[]>, now: () => numb
     return next;
   }
 
-  return async function mayExist(id: number): Promise<boolean> {
+  function current(): Promise<ReadonlySet<number> | null> {
     if (!snapshot || now() >= snapshot.expiresAt) snapshot = refresh();
-    const ids = await snapshot.ids;
-    return ids === null || ids.has(id);
+    return snapshot.ids;
+  }
+
+  return {
+    mayExist: async (id) => {
+      const ids = await current();
+      return ids === null || ids.has(id);
+    },
+    count: async () => (await current())?.size ?? null,
   };
 }
 
-export const postMayExist = createPostIdIndex(fetchPostIds);
+export const knownPosts = createPostIdIndex(fetchPostIds);

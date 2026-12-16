@@ -13,6 +13,7 @@ const STORAGE_PREFIX = "postboard:comments:";
 const EMPTY: StoredComment[] = [];
 const listeners = new Set<() => void>();
 const snapshots = new Map<number, { raw: string | null; value: StoredComment[] }>();
+const unsaved = new Map<number, StoredComment[]>();
 
 const storageKey = (postId: number) => `${STORAGE_PREFIX}${postId}`;
 
@@ -35,6 +36,8 @@ function readRaw(postId: number): string | null {
 }
 
 function read(postId: number): StoredComment[] {
+  const pending = unsaved.get(postId);
+  if (pending) return pending;
   const raw = readRaw(postId);
   const cached = snapshots.get(postId);
   if (cached?.raw === raw) return cached.value;
@@ -43,13 +46,22 @@ function read(postId: number): StoredComment[] {
   return value;
 }
 
-function write(postId: number, comments: StoredComment[]) {
+function persist(postId: number, comments: StoredComment[]): boolean {
   try {
     if (comments.length === 0) window.localStorage.removeItem(storageKey(postId));
     else window.localStorage.setItem(storageKey(postId), JSON.stringify(comments));
-  } finally {
-    listeners.forEach((listener) => listener());
+    unsaved.delete(postId);
+    return true;
+  } catch {
+    unsaved.set(postId, comments);
+    return false;
   }
+}
+
+function write(postId: number, comments: StoredComment[]): boolean {
+  const persisted = persist(postId, comments);
+  listeners.forEach((listener) => listener());
+  return persisted;
 }
 
 function subscribe(listener: () => void) {
@@ -64,8 +76,8 @@ function subscribe(listener: () => void) {
   };
 }
 
-export function saveLocalComment(postId: number, comment: StoredComment) {
-  write(postId, [...read(postId), comment]);
+export function saveLocalComment(postId: number, comment: StoredComment): boolean {
+  return write(postId, [...read(postId), comment]);
 }
 
 export function removeLocalComment(postId: number, key: string) {

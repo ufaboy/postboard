@@ -4,8 +4,10 @@ import { z } from "zod";
 const STORAGE_KEY = "postboard:author";
 const authorSchema = z.object({ email: z.email() });
 const listeners = new Set<() => void>();
+let unsavedEmail: string | null = null;
 
 function read(): string | null {
+  if (unsavedEmail) return unsavedEmail;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     const result = raw ? authorSchema.safeParse(JSON.parse(raw)) : null;
@@ -30,9 +32,11 @@ function subscribe(listener: () => void) {
 export function rememberEmail(email: string) {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ email }));
-  } finally {
-    listeners.forEach((listener) => listener());
+    unsavedEmail = null;
+  } catch {
+    unsavedEmail = email;
   }
+  listeners.forEach((listener) => listener());
 }
 
 export function useRememberedEmail(): string | null {

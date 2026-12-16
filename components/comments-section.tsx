@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { removeLocalComment, saveLocalComment, useLocalComments, type StoredComment } from "@/lib/local-comments";
 import { rememberEmail, useRememberedEmail } from "@/lib/remembered-email";
+import { markInteractive } from "@/lib/mark-interactive";
 import { countLabel } from "@/lib/text";
 import { newCommentSchema, toFieldErrors, type Comment, type FieldErrors, type NewComment } from "@/lib/schemas";
 
@@ -51,11 +52,17 @@ export function CommentsSection({ postId, initialComments }: { postId: number; i
       return { values, fieldErrors: result?.fieldErrors ?? {} };
     }
 
-    saveLocalComment(postId, { ...result.comment, key, createdAt: Date.now() });
+    const persisted = saveLocalComment(postId, { ...result.comment, key, createdAt: Date.now() });
     rememberEmail(parsed.data.email);
-    toast.success("Comment published", {
-      description: "JSONPlaceholder does not store it, so it is kept in this browser.",
-    });
+    if (persisted) {
+      toast.success("Comment published", {
+        description: "JSONPlaceholder does not store it, so it is kept in this browser.",
+      });
+    } else {
+      toast.warning("Comment published, but not saved", {
+        description: "This browser does not let the site store data, so the comment disappears after a reload.",
+      });
+    }
     return { values: { ...INITIAL_STATE.values, email: parsed.data.email }, fieldErrors: {} };
   }, INITIAL_STATE);
 
@@ -141,6 +148,7 @@ export function CommentsSection({ postId, initialComments }: { postId: number; i
                 className="max-h-80 min-h-32 resize-none pb-12 font-serif text-base"
               />
               <Button
+                ref={markInteractive}
                 type="submit"
                 size="sm"
                 className="absolute right-2 bottom-2 rounded-full px-3"

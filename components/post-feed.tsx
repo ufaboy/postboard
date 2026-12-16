@@ -7,32 +7,35 @@ import { toast } from "sonner";
 import { loadPostsPage } from "@/app/actions";
 import { PostCard, PostCardSkeleton, PostList } from "@/components/post-card";
 import { buttonVariants } from "@/components/ui/button";
+import { markInteractive } from "@/lib/mark-interactive";
 import { POSTS_PER_PAGE, routes } from "@/lib/routes";
 import type { PostPreview } from "@/lib/schemas";
 
 type PostFeedProps = {
   initialPosts: PostPreview[];
   initialPage: number;
-  total: number;
+  total: number | null;
+  initialHasMore: boolean;
 };
 
-export function PostFeed({ initialPosts, initialPage, total }: PostFeedProps) {
+export function PostFeed({ initialPosts, initialPage, total, initialHasMore }: PostFeedProps) {
   const [source, setSource] = useState(initialPosts);
   const [posts, setPosts] = useState(initialPosts);
   const [page, setPage] = useState(initialPage);
   const [revealId, setRevealId] = useState<number | null>(null);
   const [isPending, setIsPending] = useState(false);
+  const [hasMore, setHasMore] = useState(initialHasMore);
 
   if (source !== initialPosts) {
     setSource(initialPosts);
     setPosts(initialPosts);
     setPage(initialPage);
     setRevealId(null);
+    setHasMore(initialHasMore);
   }
 
-  const hasMore = posts.length < total;
   const nextPage = page + 1;
-  const skeletonCount = Math.min(POSTS_PER_PAGE, total - posts.length);
+  const skeletonCount = total === null ? POSTS_PER_PAGE : Math.min(POSTS_PER_PAGE, total - posts.length);
 
   async function showMore(event: React.MouseEvent<HTMLAnchorElement>) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
@@ -47,6 +50,7 @@ export function PostFeed({ initialPosts, initialPage, total }: PostFeedProps) {
         return [...current, ...next.posts.filter((post) => !known.has(post.id))];
       });
       setPage(nextPage);
+      setHasMore(next.hasMore);
       setRevealId(next.posts.find((post) => !posts.some(({ id }) => id === post.id))?.id ?? null);
     } catch {
       toast.error("Could not load more posts. Please try again.");
@@ -78,10 +82,11 @@ export function PostFeed({ initialPosts, initialPage, total }: PostFeedProps) {
 
       <div className="flex flex-col items-center gap-3">
         <p className="font-mono text-xs tracking-widest text-muted-foreground uppercase" aria-live="polite" data-testid="feed-status">
-          Showing {posts.length} of {total} posts
+          {total === null ? `Showing ${posts.length} posts` : `Showing ${posts.length} of ${total} posts`}
         </p>
         {hasMore ? (
           <Link
+            ref={markInteractive}
             href={routes.home(nextPage)}
             scroll={false}
             onClick={showMore}

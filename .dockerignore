@@ -1,5 +1,7 @@
 .git
 .next
+.next-e2e
+*.tsbuildinfo
 node_modules
 npm-debug.log*
 test-results

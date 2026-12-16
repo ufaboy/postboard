@@ -2,25 +2,30 @@ import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
 import { z } from "zod";
-import { ApiError, fetchPostIds, request, requestJson } from "./jsonplaceholder";
-import { commentSchema, postSchema, type Comment, type NewComment, type Post, type PostPreview } from "./schemas";
+import { fallbackTo } from "./failures";
+import { ApiError, fetchPostIds, readJson, request, requestJson } from "./jsonplaceholder";
+import { toPage } from "./pagination";
+import { POSTS_PER_PAGE } from "./routes";
+import { commentSchema, postSchema, type Comment, type NewComment, type Post, type PostPreviewPage } from "./schemas";
 import { toSnippet } from "./text";
 
-export async function getPostPreviews(start: number, limit: number): Promise<{ posts: PostPreview[]; total: number }> {
+export async function getPostPreviewPage(page: number): Promise<PostPreviewPage> {
   "use cache";
   cacheLife("days");
   cacheTag("posts");
 
-  const response = await request(`/posts?_start=${start}&_limit=${limit}`);
-  if (!response) throw new ApiError("Post list is unavailable", 404);
-  const posts = z.array(postSchema).parse(await response.json());
-  const total = Number(response.headers.get("x-total-count")) || start + posts.length;
+  const start = (page - 1) * POSTS_PER_PAGE;
+  const path = `/posts?_start=${start}&_limit=${POSTS_PER_PAGE + 1}`;
+  const response = await request(path);
+  if (!response) throw new ApiError("Post list is unavailable", "not-found", 404);
+  const fetched = await readJson(response, path, z.array(postSchema));
+  const { items: posts, total, hasMore } = toPage(fetched, start, POSTS_PER_PAGE, response.headers.get("x-total-count"));
 
   const commentCounts = await Promise.all(
     posts.map((post) =>
       getComments(post.id)
         .then((comments) => comments.length)
-        .catch(() => null),
+        .catch(fallbackTo(`comment count for post ${post.id}`, null)),
     ),
   );
 
@@ -33,6 +38,7 @@ export async function getPostPreviews(start: number, limit: number): Promise<{ p
       commentCount: commentCounts[index],
     })),
     total,
+    hasMore,
   };
 }
 
@@ -66,6 +72,6 @@ export async function createComment(postId: number, input: NewComment): Promise<
     headers: { "Content-Type": "application/json; charset=UTF-8" },
     body: JSON.stringify({ ...input, postId }),
   });
-  if (!comment) throw new ApiError(`Post ${postId} does not accept comments`, 404);
+  if (!comment) throw new ApiError(`Post ${postId} does not accept comments`, "not-found", 404);
   return comment;
 }

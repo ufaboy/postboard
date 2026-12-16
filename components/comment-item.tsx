@@ -3,6 +3,7 @@ import { LinkIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { markInteractive } from "@/lib/mark-interactive";
 import { capitalize, initials } from "@/lib/text";
 
 type CommentItemProps = {
@@ -60,6 +61,7 @@ export function CommentItem({ name, email, body, variant = "remote", action, anc
               size="icon-xs"
               className="ml-auto opacity-0 group-hover/comment:opacity-100 focus-visible:opacity-100 max-sm:opacity-100"
               aria-label={title ? `Copy link to “${title}”` : "Copy link to this comment"}
+              ref={markInteractive}
               onClick={() => copyAnchorLink(anchorId)}
             >
               <LinkIcon />

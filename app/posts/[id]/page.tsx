@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, ViewTransition } from "react";
 import { ArrowRightIcon } from "lucide-react";
-import { PostSkeleton } from "@/components/article-skeleton";
 import { CommentCount } from "@/components/comment-count";
 import { JsonLd } from "@/components/json-ld";
 import { buttonVariants } from "@/components/ui/button";
 import { getComments } from "@/lib/api";
+import { fallbackTo } from "@/lib/failures";
 import { findPost, postDescription, postStaticParams, requirePost } from "@/lib/post-page";
 import { routes } from "@/lib/routes";
 import { baseOpenGraph, SITE_NAME, socialImages } from "@/lib/site";
@@ -31,21 +31,11 @@ export async function generateMetadata({ params }: PageProps<"/posts/[id]">): Pr
   };
 }
 
-export default function PostPage({ params }: PageProps<"/posts/[id]">) {
-  return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-10 sm:pt-4">
-      <Suspense fallback={<PostSkeleton />}>
-        <PostContent params={params} />
-      </Suspense>
-    </main>
-  );
-}
-
-async function PostContent({ params }: Pick<PageProps<"/posts/[id]">, "params">) {
+export default async function PostPage({ params }: PageProps<"/posts/[id]">) {
   const post = await requirePost(params);
 
   return (
-    <>
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-10 sm:pt-4">
       <JsonLd data={[blogPosting(post, postDescription(post)), postBreadcrumbs(post, "post")]} />
       <article className="flex flex-col gap-8">
         <header className="flex flex-col gap-5">
@@ -83,14 +73,14 @@ async function PostContent({ params }: Pick<PageProps<"/posts/[id]">, "params">)
         </Suspense>
         <ArrowRightIcon className="transition-transform group-hover:translate-x-0.5" />
       </Link>
-    </>
+    </main>
   );
 }
 
 async function CommentsLabel({ postId }: { postId: number }) {
   const count = await getComments(postId)
     .then((comments) => comments.length)
-    .catch(() => null);
+    .catch(fallbackTo(`comment count for post ${postId}`, null));
   if (count === null) return "View comments";
   return (
     <>

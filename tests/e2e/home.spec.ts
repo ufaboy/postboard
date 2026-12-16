@@ -41,8 +41,8 @@ test.describe("home feed", () => {
   });
 });
 
-test.describe("page parameter without JavaScript", () => {
-  test("the server renders /?page=N and Show More links to the next page", async ({ page }) => {
+test.describe("page parameter", () => {
+  test("serves /?page=N with the first N pages", async ({ page }) => {
     await page.goto("/?page=2");
     await expect(page.getByTestId("post-card")).toHaveCount(24);
     await expect(page.getByRole("link", { name: "Show More" })).toHaveAttribute("href", "/?page=3");
