@@ -4,10 +4,14 @@ import type { Metadata } from "next";
 import { getPostIds, getPostPreviewPage } from "./api";
 import { pageCount, parsePage, POSTS_PER_PAGE, routes } from "./routes";
 import { fallbackTo } from "./failures";
+import { collectPages } from "./pagination";
 import type { PostPreviewPage } from "./schemas";
 import { baseOpenGraph, SITE_DESCRIPTION, SITE_NAME } from "./site";
 
 export type Feed = PostPreviewPage & { page: number };
+
+export const MAX_FEED_PAGES = 20;
+const FEED_BATCH_SIZE = 3;
 
 export const feedMetadata: Metadata = {
   alternates: { canonical: routes.home() },
@@ -24,7 +28,7 @@ export async function feedPageFromParams(params: Promise<{ page: string }>): Pro
 }
 
 export async function loadFeed(page: number): Promise<Feed> {
-  const pages = await Promise.all(Array.from({ length: page }, (_, index) => getPostPreviewPage(index + 1)));
+  const pages = await collectPages(Math.min(page, MAX_FEED_PAGES), getPostPreviewPage, FEED_BATCH_SIZE);
   const posts = pages.flatMap((loaded) => loaded.posts);
   return {
     posts,
