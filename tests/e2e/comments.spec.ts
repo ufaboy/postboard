@@ -1,14 +1,17 @@
 import { expect, test } from "@playwright/test";
+import { hydrated } from "./hydration";
 
 test.describe("comment form", () => {
   test("validates fields before sending", async ({ page }) => {
     await page.goto("/post-2-comments");
+    await hydrated(page.getByRole("button", { name: "Send" }));
     await page.getByRole("button", { name: "Send" }).click();
     await expect(page.locator("form").getByRole("alert")).toHaveCount(2);
   });
 
   test("shows a new comment and keeps it after reload", async ({ page }) => {
     await page.goto("/post-2-comments");
+    await hydrated(page.getByRole("button", { name: "Send" }));
     await expect(page.getByTestId("comments-count")).toHaveText("5 comments");
 
     await page.getByLabel("Email", { exact: true }).fill("e2e@example.com");
@@ -48,6 +51,7 @@ test.describe("comment form", () => {
     };
 
     await page.goto("/post-5-comments");
+    await hydrated(page.getByRole("button", { name: "Send" }));
     await expect(page.getByLabel("Email", { exact: true })).toHaveValue("");
     await page.getByLabel("Email", { exact: true }).fill("returning@example.com");
     await send("First visit, long enough to pass validation.");
@@ -71,7 +75,7 @@ test.describe("comment form", () => {
     await page.goto("/post-1-comments");
     const comment = page.locator("#comment-2");
     await comment.hover();
-    await comment.getByRole("button", { name: /Copy link to/ }).click();
+    await (await hydrated(comment.getByRole("button", { name: /Copy link to/ }))).click();
     await expect(page).toHaveURL(/\/post-1-comments#comment-2$/);
     expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/post-1-comments#comment-2$/);
     expect(await comment.evaluate((element) => element.matches(":target"))).toBe(true);
@@ -79,6 +83,7 @@ test.describe("comment form", () => {
 
   test("sends with Ctrl+Enter from the comment field", async ({ page }) => {
     await page.goto("/post-7-comments");
+    await hydrated(page.getByRole("button", { name: "Send" }));
     await page.getByLabel("Email", { exact: true }).fill("keyboard@example.com");
     const body = page.getByLabel("Comment", { exact: true });
     await body.fill("Sent from the keyboard without touching the mouse.");
@@ -90,6 +95,7 @@ test.describe("comment form", () => {
   test("wraps a long unbroken comment inside its card", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto("/post-8-comments");
+    await hydrated(page.getByRole("button", { name: "Send" }));
     await page.getByLabel("Email", { exact: true }).fill("overflow@example.com");
     await page.getByLabel("Comment", { exact: true }).fill(`${"a".repeat(300)} https://example.com/${"b".repeat(200)}`);
     await page.getByRole("button", { name: "Send" }).click();

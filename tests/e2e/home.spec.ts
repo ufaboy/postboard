@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { hydrated } from "./hydration";
 
 test.describe("home feed", () => {
   test("shows 12 posts and loads 12 more on Show More", async ({ page }) => {
@@ -7,7 +8,7 @@ test.describe("home feed", () => {
     await expect(cards).toHaveCount(12);
     await expect(cards.first().getByTestId("post-meta")).toHaveText(/User 1\s*5 comments/);
 
-    await page.getByRole("link", { name: "Show More" }).click();
+    await (await hydrated(page.getByRole("link", { name: "Show More" }))).click();
     await expect(cards).toHaveCount(24);
     await expect(page).toHaveURL("/");
   });
@@ -15,7 +16,7 @@ test.describe("home feed", () => {
   test("keeps the loaded feed when coming back from a post", async ({ page }) => {
     await page.goto("/");
     const cards = page.getByTestId("post-card");
-    await page.getByRole("link", { name: "Show More" }).click();
+    await (await hydrated(page.getByRole("link", { name: "Show More" }))).click();
     await expect(cards).toHaveCount(24);
 
     await cards.nth(12).click();
@@ -27,7 +28,7 @@ test.describe("home feed", () => {
 
   test("brings the first new post into view and focus after Show More", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("link", { name: "Show More" }).click();
+    await (await hydrated(page.getByRole("link", { name: "Show More" }))).click();
     const firstNew = page.getByTestId("post-card").nth(12);
     await expect(firstNew).toBeFocused();
     await expect(firstNew).toBeInViewport();
