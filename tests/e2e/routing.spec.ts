@@ -33,8 +33,21 @@ test.describe("non-standard routing", () => {
     });
   }
 
-  test("renders the not-found UI for a post that does not exist", async ({ page }) => {
-    await page.goto("/post-999");
+  for (const path of ["/post-101", "/post-999-comments", "/post-123456789", "/post-999/opengraph-image"]) {
+    test(`answers 404 for a well-formed id with no post: ${path}`, async ({ request }) => {
+      expect((await request.get(path)).status()).toBe(404);
+    });
+  }
+
+  for (const path of ["/posts", "/posts/abc", "/posts/0", "/posts/1/opengraph-image", "/posts/1/comments/opengraph-image"]) {
+    test(`hides the internal URL ${path}`, async ({ request }) => {
+      expect((await request.get(path, { maxRedirects: 0 })).status()).toBe(404);
+    });
+  }
+
+  test("renders the not-found UI with a 404 for a post that does not exist", async ({ page }) => {
+    const response = await page.goto("/post-999");
+    expect(response?.status()).toBe(404);
     await expect(page.getByRole("heading", { name: "This page is not on the board" })).toBeVisible();
   });
 

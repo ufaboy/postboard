@@ -23,6 +23,8 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return [
+      { source: publicRoutePatterns.commentsImage, destination: internalRoutes.commentsImage },
+      { source: publicRoutePatterns.postImage, destination: internalRoutes.postImage },
       { source: publicRoutePatterns.comments, destination: internalRoutes.comments },
       { source: publicRoutePatterns.post, destination: internalRoutes.post },
     ];

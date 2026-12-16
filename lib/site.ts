@@ -12,6 +12,17 @@ export function absoluteUrl(path: string): string {
   return new URL(path, SITE_URL).toString();
 }
 
+export const ogImageSize = { width: 1200, height: 630 };
+export const ogImageContentType = "image/png";
+
+export function socialImages(path: string, alt: string) {
+  const image = { url: path, alt, type: ogImageContentType, ...ogImageSize };
+  return {
+    openGraph: { images: [image] },
+    twitter: { card: "summary_large_image", images: [image] },
+  } satisfies Pick<Metadata, "openGraph" | "twitter">;
+}
+
 export const baseOpenGraph = {
   siteName: SITE_NAME,
   locale: "en_US",

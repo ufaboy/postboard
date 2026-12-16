@@ -1,5 +1,5 @@
-import { ogImageContentType, ogImageSize, renderOgCard } from "@/lib/og-card";
-import { SITE_NAME } from "@/lib/site";
+import { renderOgCard } from "@/lib/og-card";
+import { ogImageContentType, ogImageSize, SITE_NAME } from "@/lib/site";
 
 export const alt = `${SITE_NAME}: posts worth a slow read`;
 export const size = ogImageSize;

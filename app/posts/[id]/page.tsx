@@ -9,7 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { getComments } from "@/lib/api";
 import { findPost, postDescription, postStaticParams, requirePost } from "@/lib/post-page";
 import { routes } from "@/lib/routes";
-import { baseOpenGraph } from "@/lib/site";
+import { baseOpenGraph, SITE_NAME, socialImages } from "@/lib/site";
 import { blogPosting, postBreadcrumbs } from "@/lib/structured-data";
 import { postTitleTransition } from "@/lib/transitions";
 import { authorLabel, capitalize, postNumber, toParagraphs } from "@/lib/text";
@@ -21,11 +21,13 @@ export async function generateMetadata({ params }: PageProps<"/posts/[id]">): Pr
   if (!post) return { title: "Post not found" };
   const title = capitalize(post.title);
   const description = postDescription(post);
+  const images = socialImages(routes.postImage(post.id), `${SITE_NAME} post`);
   return {
     title,
     description,
     alternates: { canonical: routes.post(post.id) },
-    openGraph: { ...baseOpenGraph, type: "article", title, description, url: routes.post(post.id) },
+    openGraph: { ...baseOpenGraph, ...images.openGraph, type: "article", title, description, url: routes.post(post.id) },
+    twitter: images.twitter,
   };
 }
 

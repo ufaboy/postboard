@@ -17,10 +17,19 @@ test.describe("search metadata", () => {
     await page.goto("/post-1");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /^https?:\/\/.+\/post-1$/);
     const image = await page.locator('meta[property="og:image"]').getAttribute("content");
-    expect(image).toMatch(/^https?:\/\/.+\/posts\/1\/opengraph-image/);
-    const response = await request.get(new URL(image!).pathname + new URL(image!).search);
+    expect(image).toMatch(/^https?:\/\/.+\/post-1\/opengraph-image$/);
+    await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", image!);
+    const response = await request.get(new URL(image!).pathname);
     expect(response.headers()["content-type"]).toBe("image/png");
     expect(await jsonLdTypes(page)).toEqual(["BlogPosting", "BreadcrumbList"]);
+  });
+
+  test("the comments page has its own public OG image", async ({ page, request }) => {
+    await page.goto("/post-1-comments");
+    const image = await page.locator('meta[property="og:image"]').getAttribute("content");
+    expect(image).toMatch(/^https?:\/\/.+\/post-1-comments\/opengraph-image$/);
+    const response = await request.get(new URL(image!).pathname);
+    expect(response.headers()["content-type"]).toBe("image/png");
   });
 
   test("the comments page has its own title, description and breadcrumbs", async ({ page }) => {

@@ -1,8 +1,5 @@
 import { ImageResponse } from "next/og";
-import { SITE_NAME } from "./site";
-
-export const ogImageSize = { width: 1200, height: 630 };
-export const ogImageContentType = "image/png";
+import { ogImageSize, SITE_NAME } from "./site";
 
 const INK = "#2a241f";
 const PAPER = "#f8f3ea";

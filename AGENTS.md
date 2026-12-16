@@ -22,7 +22,9 @@ Reviewers grade the non-standard routing first; treat it as the showcase.
 - `app/@breadcrumbs/`: parallel-route slot rendered by the header; mirrors the page tree.
 - `app/actions.ts`: Server Actions; every argument is untrusted and parsed with zod.
 - `lib/routes.ts`: URL shapes, id patterns, `parsePostId` / `parsePage`.
-- `lib/api.ts`: the only module that calls JSONPlaceholder (`server-only`, zod-validated, cached).
+- `lib/jsonplaceholder.ts`: the only module that does HTTP to JSONPlaceholder; `lib/api.ts` wraps it
+  with `'use cache'` (`server-only`, zod-validated) for pages and actions.
+- `proxy.ts` + `lib/known-posts.ts`: real 404s before rendering (see Routing).
 - `lib/post-page.ts`: shared `generateStaticParams`, `findPost` / `requirePost` for both post routes.
 - `lib/site.ts`, `lib/structured-data.ts`, `*/opengraph-image.tsx`: SEO metadata, JSON-LD, OG cards.
 - `lib/security-headers.ts`: CSP and other headers, applied in `next.config.ts`.
@@ -36,7 +38,13 @@ internal URLs back with a 308: every page has exactly one URL.
 
 - `lib/routes.ts` is the single source of truth: links use `routes.*`, config uses the `*Patterns` objects.
   A new route shape starts there, then gains a rewrite, a redirect and a case in `tests/e2e/routing.spec.ts`.
-- Canonical URLs, the sitemap and JSON-LD all come from `routes.*`, so they stay public-form.
+- Canonical URLs, the sitemap, JSON-LD and OG images all come from `routes.*`, so they stay public-form.
+  OG images are rewritten too (`/post-{id}/opengraph-image`); pages set `openGraph.images` explicitly so the
+  file-based internal URL never reaches the markup.
+- Under Cache Components a page commits to `200` before `notFound()` can run, so `proxy.ts` answers 404 first:
+  for a well-formed id missing from the post list (`lib/known-posts.ts`, fails open when the API is down) and
+  for any internal `/posts/...` URL that the 308 redirects did not catch. `classifyPath` in `lib/routes.ts`
+  decides; a new route shape needs a case there too.
 
 ## Data
 

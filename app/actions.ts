@@ -1,7 +1,8 @@
 "use server";
 
 import { z } from "zod";
-import { ApiError, createComment, getPost, getPostPreviews } from "@/lib/api";
+import { createComment, getPost, getPostPreviews } from "@/lib/api";
+import { ApiError } from "@/lib/jsonplaceholder";
 import { parsePostId, POSTS_PER_PAGE } from "@/lib/routes";
 import { newCommentSchema, toFieldErrors, type Comment, type FieldErrors, type PostPreview } from "@/lib/schemas";
 

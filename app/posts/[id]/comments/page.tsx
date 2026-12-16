@@ -8,7 +8,7 @@ import { getComments } from "@/lib/api";
 import type { Comment, Post } from "@/lib/schemas";
 import { findPost, postStaticParams, requirePost } from "@/lib/post-page";
 import { routes } from "@/lib/routes";
-import { baseOpenGraph } from "@/lib/site";
+import { baseOpenGraph, SITE_NAME, socialImages } from "@/lib/site";
 import { postBreadcrumbs } from "@/lib/structured-data";
 import { postTitleTransition } from "@/lib/transitions";
 import { capitalize, countLabel, toSnippet } from "@/lib/text";
@@ -21,11 +21,13 @@ export async function generateMetadata({ params }: PageProps<"/posts/[id]/commen
   const comments = await getComments(post.id).catch((): Comment[] => []);
   const title = `Comments on ${capitalize(post.title)}`;
   const description = commentsDescription(post, comments);
+  const images = socialImages(routes.commentsImage(post.id), `${SITE_NAME} discussion`);
   return {
     title,
     description,
     alternates: { canonical: routes.comments(post.id) },
-    openGraph: { ...baseOpenGraph, type: "article", title, description, url: routes.comments(post.id) },
+    openGraph: { ...baseOpenGraph, ...images.openGraph, type: "article", title, description, url: routes.comments(post.id) },
+    twitter: images.twitter,
   };
 }
 

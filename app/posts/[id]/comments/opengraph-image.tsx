@@ -1,6 +1,6 @@
-import { ogImageContentType, ogImageSize, renderOgCard } from "@/lib/og-card";
+import { renderOgCard } from "@/lib/og-card";
 import { findPost, postStaticParams } from "@/lib/post-page";
-import { SITE_NAME } from "@/lib/site";
+import { ogImageContentType, ogImageSize, SITE_NAME } from "@/lib/site";
 import { capitalize } from "@/lib/text";
 
 export const generateStaticParams = postStaticParams;
